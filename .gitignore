@@ -1,6 +1,6 @@
 # Data folders
 *_data/
-pydata/
+pydata
 
 # Data files
 *.cdf
