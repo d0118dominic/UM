@@ -155,7 +155,7 @@ def brazilhist(z, x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\paralle
      count=False,scale = 'linear',fitline=False,xrange = [-3,3],yrange = [-1,1],cmap='jet'):    
     mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
     firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
-    cyclotron_params = [0.45, 0.4, -0.0004]  # [a, b, beta0]
+    cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
     parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
 
     if mask is None:
@@ -245,35 +245,601 @@ def brazilhist(z, x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\paralle
 
 
 
+# Set numerical minimum count per bin (Can be swayed by distributions with different total counts)
+# def brazil_multi(betapar_psp=None, Tparperp_psp=None,
+#                       betapar_solo=None, Tparperp_solo=None,
+#                       betapar_wind=None, Tparperp_wind=None,
+#                       mask_psp=None, mask_solo=None, mask_wind=None,
+#                       colors_dict={'PSP': 'red', 'SolO': 'green', 'Wind': 'blueviolet'},
+#                       x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\parallel}$',
+#                       title='', nbins=50, mincount=2.5,
+#                       fitline=False, xrange=[-3, 3], yrange=[-1, 1],
+#                       contour_nlevels=5, norm=False,
+#                       plot_type='contour', scatter_size=1, scatter_alpha=0.3,
+#                       scatter_max_points=None, mean_marker_size=120,
+#                       cgl_line=True, cgl_exponent=-1,
+#                       meanfit=False):
+
+#     # From Hellinger (2011)
+#     # mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
+#     # firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
+#     # cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
+#     # parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
+
+#     mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
+#     firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
+#     cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
+#     parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
+
+#     beta_par_range = np.logspace(xrange[0], xrange[1], 100)
+#     mirror_threshold = stability_condition(beta_par_range, *mirror_params)
+#     firehose_threshold = stability_condition(beta_par_range, *firehose_params)
+#     cyclotron_threshold = stability_condition(beta_par_range, *cyclotron_params)
+#     parfirehose_threshold = stability_condition(beta_par_range, *parfirehose_params)
+
+#     xbins = np.logspace(xrange[0], xrange[1], nbins)
+#     ybins = np.logspace(yrange[0], yrange[1], nbins)
+#     xcenters = 0.5 * (xbins[:-1] + xbins[1:])
+#     ycenters = 0.5 * (ybins[:-1] + ybins[1:])
+
+#     xline_cgl = np.logspace(xrange[0], xrange[1], 100)
+
+#     spacecraft_data = {
+#         'PSP': (betapar_psp, Tparperp_psp, mask_psp),
+#         'SOLO': (betapar_solo, Tparperp_solo, mask_solo),
+#         'Wind': (betapar_wind, Tparperp_wind, mask_wind),
+#     }
+
+#     mean_points = []  # collects (x_mean, y_mean) for each spacecraft actually plotted
+
+#     fig, ax = plt.subplots(figsize=(10, 8))
+
+#     for sc, (betapar, Tparperp, mask) in spacecraft_data.items():
+#         if betapar is None or Tparperp is None:
+#             continue  # skip spacecraft the user didn't provide
+
+#         if mask is None:
+#             mask = Tparperp > 0
+
+#         x = betapar[mask]
+#         y = 1 / Tparperp[mask]
+#         valmask = np.isfinite(x) & np.isfinite(y)
+#         x_valid = x[valmask]
+#         y_valid = y[valmask]
+
+#         color = colors_dict.get(sc, 'k')
+
+#         if plot_type == 'scatter':
+#             x_plot, y_plot = x_valid, y_valid
+#             if scatter_max_points is not None and x_plot.size > scatter_max_points:
+#                 idx = np.random.choice(x_plot.size, scatter_max_points, replace=False)
+#                 x_plot, y_plot = x_plot[idx], y_plot[idx]
+
+#             ax.scatter(x_plot, y_plot, s=scatter_size, alpha=scatter_alpha,
+#                        color=color, edgecolors='none')
+
+#             # mark the mean position of this spacecraft's points
+#             x_mean = np.mean(x_valid)
+#             y_mean = np.mean(y_valid)
+#             ax.scatter(x_mean, y_mean, marker='^', color=color, s=2*mean_marker_size,
+#                        edgecolors='k', linewidths=1.5, zorder=10, label=sc.upper())
+#             mean_points.append((x_mean, y_mean))
+
+#             if cgl_line:
+#                 yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
+#                 ax.plot(xline_cgl, yline_cgl, color=color, linestyle=':', linewidth=1.5, alpha=0.8, zorder=9)
+
+#         elif plot_type == 'means_only':
+#             # just the mean marker, no contour or scatter cloud
+#             x_mean = np.mean(x_valid)
+#             y_mean = np.mean(y_valid)
+#             ax.scatter(x_mean, y_mean, marker='^', color=color, s=4*mean_marker_size,
+#                        edgecolors='k', linewidths=1.5, zorder=10, label=sc.upper())
+#             mean_points.append((x_mean, y_mean))
+
+#             if cgl_line:
+#                 yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
+#                 ax.plot(xline_cgl, yline_cgl, color=color, linestyle=':', linewidth=1.5, alpha=0.8, zorder=9)
+
+#         else:  # plot_type == 'contour'
+#             counts, xedges, yedges, _ = binned_statistic_2d(
+#                 x_valid, y_valid, None, statistic='count', bins=[xbins, ybins])
+
+#             if counts.max() <= mincount:
+#                 continue  # nothing to contour for this spacecraft
+
+#             if norm:
+#                 total = x_valid.size  # total valid points for this spacecraft
+#                 plot_counts = counts / total
+#                 plot_mincount = mincount / total
+#                 plot_max = counts.max() / total
+#             else:
+#                 plot_counts = counts
+#                 plot_mincount = mincount
+#                 plot_max = counts.max()
+
+#             contour_levels = np.logspace(np.log10(plot_mincount), np.log10(plot_max), contour_nlevels)
+#             cs = ax.contour(xcenters, ycenters, plot_counts.T, levels=contour_levels,
+#                              colors=color, linewidths=1.5, alpha=0.4)
+
+#             # mark the counts-weighted mean bin location, using ONLY the bins above mincount
+#             # (i.e. the same bins that the contours actually represent)
+#             xgrid, ygrid = np.meshgrid(xcenters, ycenters, indexing='ij')
+#             good = counts > mincount  # raw-count threshold, same as the early-exit test above
+#             counts_cut = np.where(good, counts, 0)
+#             total_counts = counts_cut.sum()  # > 0 guaranteed, since counts.max() > mincount
+#             if total_counts > 0:
+#                 x_mean = np.sum(xgrid * counts_cut) / total_counts
+#                 y_mean = np.sum(ygrid * counts_cut) / total_counts
+#                 ax.scatter(x_mean, y_mean, marker='^', color=color, s=2*mean_marker_size,
+#                            edgecolors=color, linewidths=1.5, zorder=10, label=sc)
+#                 mean_points.append((x_mean, y_mean))
+
+#                 if cgl_line:
+#                     yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
+#                     ax.plot(xline_cgl, yline_cgl, color=color, linestyle='-', linewidth=1, alpha=0.8, zorder=9)
+
+#     if meanfit and len(mean_points) >= 2:
+#         mean_points_arr = np.array(mean_points)
+#         mx_fit = np.log10(mean_points_arr[:, 0])
+#         my_fit = np.log10(mean_points_arr[:, 1])
+#         m_mean, c_mean = np.polyfit(mx_fit, my_fit, 1)  # equally weighted, one point per spacecraft
+
+#         xline_mean = np.logspace(xrange[0], xrange[1], 100)
+#         yline_mean = 10**(m_mean * np.log10(xline_mean) + c_mean)
+#         ax.plot(xline_mean, yline_mean, color='blue', linestyle='-', linewidth=1.5, zorder=11,
+#                 label=rf'Means fit: $\beta_\parallel^{{{m_mean:.2f}}}$')
+
+#     ax.set_facecolor('whitesmoke')
+#     ax.set_xlabel(x_label, fontdict={'size': 20})
+#     ax.set_ylabel(y_label, fontdict={'size': 20})
+#     ax.set_title(title, fontdict={'size': 20})
+#     ax.set_xlim(10**(xrange[0]), 10**(xrange[1]))
+#     ax.set_ylim(10**(-1), 10**(1))
+#     ax.axhline(y=1, color='k', linestyle='-')
+#     ax.axvline(x=1, color='k', linestyle='-')
+#     ax.set_xscale('log')
+#     ax.set_yscale('log')
+#     ax.tick_params(labelsize=15)
+#     ax.plot(beta_par_range, mirror_threshold, label='Mirror', color='k', linestyle='dotted', linewidth=2)
+#     ax.plot(beta_par_range, firehose_threshold, label='Oblique FH', color='k', linestyle='--', linewidth=2)
+#     ax.plot(beta_par_range, cyclotron_threshold, label='IC', color='k', linestyle='dotted', linewidth=1)
+#     ax.plot(beta_par_range, parfirehose_threshold, label='Parallel FH', color='k', linestyle='--', linewidth=1)
+#     # ax.legend(fontsize=15, framealpha=1, loc='upper right')
+
+#     # TEMPORARY
+#     # ax.axvline(x=0.7807)
+#     # ax.axhline(y=0.90714)
+#     plt.show()
+#     return fig, ax
+
+def _draw_percentile_bars(ax, x_mean, y_mean, x_vals, y_vals, color,
+                          percentiles=(25, 75), capsize=6, lw=2, zorder=9):
+    """Horizontal/vertical bars through the mean spanning the given percentiles.
+
+    Drawn as explicit segments from p_lo to p_hi rather than via ax.errorbar,
+    because the mean can fall outside the percentile range for skewed
+    distributions, which would require negative error values.
+    """
+    x_lo, x_hi = np.percentile(x_vals, percentiles)
+    y_lo, y_hi = np.percentile(y_vals, percentiles)
+
+    # bars (percentiles are invariant under the log axis transform)
+    ax.plot([x_lo, x_hi], [y_mean, y_mean], color=color, linewidth=lw, zorder=zorder)
+    ax.plot([x_mean, x_mean], [y_lo, y_hi], color=color, linewidth=lw, zorder=zorder)
+
+    # end caps
+    ax.plot([x_lo, x_hi], [y_mean, y_mean], color=color, linestyle='none',
+            marker='|', markersize=capsize * 2, markeredgewidth=lw, zorder=zorder)
+    ax.plot([x_mean, x_mean], [y_lo, y_hi], color=color, linestyle='none',
+            marker='_', markersize=capsize * 2, markeredgewidth=lw, zorder=zorder)
 
 
 
+# def brazil_multi(betapar_psp=None, Tparperp_psp=None,
+#                       betapar_solo=None, Tparperp_solo=None,
+#                       betapar_wind=None, Tparperp_wind=None,
+#                       mask_psp=None, mask_solo=None, mask_wind=None,
+#                       colors_dict={'PSP': 'red', 'SolO': 'green', 'Wind': 'blueviolet'},
+#                       x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\parallel}$',
+#                       title='', nbins=50, mincount=2.5,
+#                       fitline=False, xrange=[-3, 3], yrange=[-1, 1],
+#                       contour_nlevels=5, norm=False,
+#                       plot_type='contour', scatter_size=1, scatter_alpha=0.3,
+#                       scatter_max_points=None, mean_marker_size=40,
+#                       cgl_line=True, cgl_exponent=-1,
+#                       meanfit=False,
+#                       errorbars=True, err_percentiles=(25, 75),
+#                       center='mean'):
+
+#     if center not in ('mean', 'median'):
+#         raise ValueError("center must be 'mean' or 'median'")
+
+#     mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
+#     firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
+#     cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
+#     parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
+
+#     beta_par_range = np.logspace(xrange[0], xrange[1], 100)
+#     mirror_threshold = stability_condition(beta_par_range, *mirror_params)
+#     firehose_threshold = stability_condition(beta_par_range, *firehose_params)
+#     cyclotron_threshold = stability_condition(beta_par_range, *cyclotron_params)
+#     parfirehose_threshold = stability_condition(beta_par_range, *parfirehose_params)
+
+#     xbins = np.logspace(xrange[0], xrange[1], nbins)
+#     ybins = np.logspace(yrange[0], yrange[1], nbins)
+#     xcenters = 0.5 * (xbins[:-1] + xbins[1:])
+#     ycenters = 0.5 * (ybins[:-1] + ybins[1:])
+
+#     xline_cgl = np.logspace(xrange[0], xrange[1], 100)
+
+#     spacecraft_data = {
+#         'PSP': (betapar_psp, Tparperp_psp, mask_psp),
+#         'SolO': (betapar_solo, Tparperp_solo, mask_solo),
+#         'Wind': (betapar_wind, Tparperp_wind, mask_wind),
+#     }
+
+#     center_points = []  # (x_center, y_center) for each spacecraft actually plotted
+
+#     fig, ax = plt.subplots(figsize=(10, 8))
+
+#     for sc, (betapar, Tparperp, mask) in spacecraft_data.items():
+#         if betapar is None or Tparperp is None:
+#             continue  # skip spacecraft the user didn't provide
+
+#         if mask is None:
+#             mask = Tparperp > 0
+
+#         x = betapar[mask]
+#         y = 1 / Tparperp[mask]
+#         valmask = np.isfinite(x) & np.isfinite(y)
+#         x_valid = x[valmask]
+#         y_valid = y[valmask]
+
+#         color = colors_dict.get(sc, 'k')
+
+#         counts, xedges, yedges, _ = binned_statistic_2d(
+#             x_valid, y_valid, None, statistic='count', bins=[xbins, ybins])
+
+#         if counts.max() <= mincount:
+#             continue  # nothing to contour for this spacecraft
+
+#         if norm:
+#             total = x_valid.size  # total valid points for this spacecraft
+#             plot_counts = counts / total
+#             plot_mincount = mincount / total
+#             plot_max = counts.max() / total
+#         else:
+#             plot_counts = counts
+#             plot_mincount = mincount
+#             plot_max = counts.max()
+
+#         contour_levels = np.logspace(np.log10(plot_mincount), np.log10(plot_max), contour_nlevels)
+#         cs = ax.contour(xcenters, ycenters, plot_counts.T, levels=contour_levels,
+#                         colors=color, linewidths=0.5, alpha=0.8)
+
+#         # bins above mincount: the same bins the contours represent
+#         good = counts > mincount
+#         counts_cut = np.where(good, counts, 0)
+#         total_counts = counts_cut.sum()
+
+#         if total_counts > 0:
+#             # raw points that fall in the good bins
+#             xi = np.digitize(x_valid, xbins) - 1
+#             yi = np.digitize(y_valid, ybins) - 1
+#             inrange = (xi >= 0) & (xi < len(xbins) - 1) & (yi >= 0) & (yi < len(ybins) - 1)
+#             in_good = np.zeros(x_valid.size, dtype=bool)
+#             in_good[inrange] = good[xi[inrange], yi[inrange]]
+#             x_good = x_valid[in_good]
+#             y_good = y_valid[in_good]
+
+#             if center == 'median':
+#                 x_c = np.median(x_good)
+#                 y_c = np.median(y_good)
+#             else:  # 'mean': counts-weighted bin-center average over good bins
+#                 xgrid, ygrid = np.meshgrid(xcenters, ycenters, indexing='ij')
+#                 x_c = np.sum(xgrid * counts_cut) / total_counts
+#                 y_c = np.sum(ygrid * counts_cut) / total_counts
+
+#             ax.scatter(x_c, y_c, marker='D', color=color, s=mean_marker_size,
+#                        edgecolors=color, linewidths=1.5, zorder=10, label=sc)
+#             center_points.append((x_c, y_c))
+
+#             if errorbars and in_good.any():
+#                 _draw_percentile_bars(ax, x_c, y_c, x_good, y_good, color,
+#                                       percentiles=err_percentiles)
+
+#             if cgl_line:
+#                 yline_cgl = y_c * (xline_cgl / x_c) ** cgl_exponent
+#                 ax.plot(xline_cgl, yline_cgl, color=color, linestyle='-', linewidth=1, alpha=0.8, zorder=9)
+
+#     if meanfit and len(center_points) >= 2:
+#         pts = np.array(center_points)
+#         mx_fit = np.log10(pts[:, 0])
+#         my_fit = np.log10(pts[:, 1])
+#         m_fit, c_fit = np.polyfit(mx_fit, my_fit, 1)  # equally weighted, one point per spacecraft
+
+#         xline_fit = np.logspace(xrange[0], xrange[1], 100)
+#         yline_fit = 10**(m_fit * np.log10(xline_fit) + c_fit)
+#         fit_name = 'Medians' if center == 'median' else 'Means'
+#         ax.plot(xline_fit, yline_fit, color='blue', linestyle='-', linewidth=1.5, zorder=11,
+#                 label=rf'{fit_name} fit: $\beta_\parallel^{{{m_fit:.2f}}}$')
+
+#     ax.set_facecolor('whitesmoke')
+#     ax.set_xlabel(x_label, fontdict={'size': 20})
+#     ax.set_ylabel(y_label, fontdict={'size': 20})
+#     ax.set_title(title, fontdict={'size': 20})
+#     ax.set_xlim(10**(xrange[0]), 10**(xrange[1]))
+#     ax.set_ylim(10**(-1), 10**(1))
+#     ax.axhline(y=1, color='k', linestyle='-')
+#     ax.axvline(x=1, color='k', linestyle='-')
+#     ax.set_xscale('log')
+#     ax.set_yscale('log')
+#     ax.tick_params(labelsize=15)
+#     ax.plot(beta_par_range, mirror_threshold, label='Mirror', color='k', linestyle='dotted', linewidth=2)
+#     ax.plot(beta_par_range, firehose_threshold, label='Oblique FH', color='k', linestyle='--', linewidth=2)
+#     ax.plot(beta_par_range, cyclotron_threshold, label='IC', color='k', linestyle='dotted', linewidth=1)
+#     ax.plot(beta_par_range, parfirehose_threshold, label='Parallel FH', color='k', linestyle='--', linewidth=1)
+#     ax.legend(fontsize=15, framealpha=1, loc='upper right')
+
+#     plt.show()
+#     return fig, ax
+
+# # Set minimum numerical bin count AND THEN minimum count as percentage of remaining dist.
+# def brazil_multi(betapar_psp=None, Tparperp_psp=None,
+#                       betapar_solo=None, Tparperp_solo=None,
+#                       betapar_wind=None, Tparperp_wind=None,
+#                       mask_psp=None, mask_solo=None, mask_wind=None,
+#                       colors_dict={'psp': 'red', 'solo': 'green', 'wind': 'blueviolet'},
+#                       x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\parallel}$',
+#                       title='', nbins=50, mincount_pct=0.1, mincount_floor=2.,
+#                       fitline=False, xrange=[-3, 3], yrange=[-1, 1],
+#                       contour_nlevels=5, norm=False,
+#                       plot_type='contour', scatter_size=1, scatter_alpha=0.3,
+#                       scatter_max_points=None, mean_marker_size=120,
+#                       cgl_line=True, cgl_exponent=-1,
+#                       meanfit=False, print_retained=True):
+#     """
+#     Same as brazil_multi, except the contour-mode threshold is a PERCENTAGE of each
+#     spacecraft's total valid point count rather than an absolute count.
+
+#     mincount_pct : float
+#         A bin is kept only if its count > (mincount_pct / 100) * N_valid, where N_valid is
+#         that spacecraft's number of finite, masked points. E.g. mincount_pct=0.1 keeps bins
+#         holding more than 0.1% of the spacecraft's points. The threshold therefore scales
+#         with each spacecraft's statistics. (For reference, a perfectly uniform spread over
+#         nbins x nbins would put ~100/(nbins-1)^2 % in every bin, ~0.04% for nbins=50.)
+
+#     mincount_floor : float
+#         Minimum count floor. The effective threshold is
+#         max((mincount_pct / 100) * N_valid, mincount_floor). A bin is kept only if its count is
+#         strictly greater than the effective threshold, so mincount_floor=1 removes all
+#         single-count bins (bins need at least 2 points). This stops the percentage from
+#         collapsing to "keep everything" for spacecraft with small N.
+
+#     The lowest contour level AND the mean/CGL marker both use only bins above this
+#     threshold. Scatter and means_only modes are unchanged (no binning, no threshold).
+
+#     print_retained : bool
+#         Print, for each spacecraft, the threshold in counts and the fraction of points
+#         that sit in bins above it (useful for the figure caption).
+#     """
+
+#     # From Hellinger (2011)
+#     # mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
+#     # firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
+#     # cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
+#     # parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
+
+#     mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
+#     firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
+#     cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
+#     parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
+
+#     beta_par_range = np.logspace(xrange[0], xrange[1], 100)
+#     mirror_threshold = stability_condition(beta_par_range, *mirror_params)
+#     firehose_threshold = stability_condition(beta_par_range, *firehose_params)
+#     cyclotron_threshold = stability_condition(beta_par_range, *cyclotron_params)
+#     parfirehose_threshold = stability_condition(beta_par_range, *parfirehose_params)
+
+#     xbins = np.logspace(xrange[0], xrange[1], nbins)
+#     ybins = np.logspace(yrange[0], yrange[1], nbins)
+#     xcenters = 0.5 * (xbins[:-1] + xbins[1:])
+#     ycenters = 0.5 * (ybins[:-1] + ybins[1:])
+
+#     xline_cgl = np.logspace(xrange[0], xrange[1], 100)
+
+#     spacecraft_data = {
+#         'psp': (betapar_psp, Tparperp_psp, mask_psp),
+#         'solo': (betapar_solo, Tparperp_solo, mask_solo),
+#         'wind': (betapar_wind, Tparperp_wind, mask_wind),
+#     }
+
+#     mean_points = []  # collects (x_mean, y_mean) for each spacecraft actually plotted
+
+#     fig, ax = plt.subplots(figsize=(10, 8))
+
+#     for sc, (betapar, Tparperp, mask) in spacecraft_data.items():
+#         if betapar is None or Tparperp is None:
+#             continue  # skip spacecraft the user didn't provide
+
+#         if mask is None:
+#             mask = Tparperp > 0
+
+#         x = betapar[mask]
+#         y = 1 / Tparperp[mask]
+#         valmask = np.isfinite(x) & np.isfinite(y)
+#         x_valid = x[valmask]
+#         y_valid = y[valmask]
+
+#         color = colors_dict.get(sc, 'k')
+
+#         if plot_type == 'scatter':
+#             x_plot, y_plot = x_valid, y_valid
+#             if scatter_max_points is not None and x_plot.size > scatter_max_points:
+#                 idx = np.random.choice(x_plot.size, scatter_max_points, replace=False)
+#                 x_plot, y_plot = x_plot[idx], y_plot[idx]
+
+#             ax.scatter(x_plot, y_plot, s=scatter_size, alpha=scatter_alpha,
+#                        color=color, edgecolors='none')
+
+#             # mark the mean position of this spacecraft's points
+#             x_mean = np.mean(x_valid)
+#             y_mean = np.mean(y_valid)
+#             ax.scatter(x_mean, y_mean, marker='^', color=color, s=2*mean_marker_size,
+#                        edgecolors='k', linewidths=1.5, zorder=10, label=sc.upper())
+#             mean_points.append((x_mean, y_mean))
+
+#             if cgl_line:
+#                 yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
+#                 ax.plot(xline_cgl, yline_cgl, color=color, linestyle=':', linewidth=1.5, alpha=0.8, zorder=9)
+
+#         elif plot_type == 'means_only':
+#             # just the mean marker, no contour or scatter cloud
+#             x_mean = np.mean(x_valid)
+#             y_mean = np.mean(y_valid)
+#             ax.scatter(x_mean, y_mean, marker='^', color=color, s=4*mean_marker_size,
+#                        edgecolors='k', linewidths=1.5, zorder=10, label=sc.upper())
+#             mean_points.append((x_mean, y_mean))
+
+#             if cgl_line:
+#                 yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
+#                 ax.plot(xline_cgl, yline_cgl, color=color, linestyle=':', linewidth=1.5, alpha=0.8, zorder=9)
+
+#         else:  # plot_type == 'contour'
+#             counts, xedges, yedges, _ = binned_statistic_2d(
+#                 x_valid, y_valid, None, statistic='count', bins=[xbins, ybins])
+
+#             # per-spacecraft threshold: percentage of this spacecraft's total valid points
+#             n_total = x_valid.size
+#             thresh = max((mincount_pct / 100.0) * n_total, mincount_floor)
+
+#             if counts.max() <= thresh:
+#                 continue  # nothing above threshold for this spacecraft
+
+#             # counts are integers and bins are kept if count > thresh, so draw the lowest
+#             # contour halfway between the last excluded and first included integer count
+#             # (avoids a level sitting exactly on an integer, which contours degenerately)
+#             level_low = np.floor(thresh) + 0.5
+
+#             if norm:
+#                 plot_counts = counts / n_total
+#                 plot_thresh = level_low / n_total
+#                 plot_max = counts.max() / n_total
+#             else:
+#                 plot_counts = counts
+#                 plot_thresh = level_low
+#                 plot_max = counts.max()
+
+#             contour_levels = np.logspace(np.log10(plot_thresh), np.log10(plot_max), contour_nlevels)
+#             cs = ax.contour(xcenters, ycenters, plot_counts.T, levels=contour_levels,
+#                              colors=color, linewidths=0.6, alpha=0.4)
+
+#             # mean/CGL marker from ONLY the bins above threshold (what the contours represent)
+#             xgrid, ygrid = np.meshgrid(xcenters, ycenters, indexing='ij')
+#             good = counts > thresh
+#             counts_cut = np.where(good, counts, 0)
+#             total_counts = counts_cut.sum()  # > 0 guaranteed, since counts.max() > thresh
+
+#             if print_retained:
+#                 print(f"{sc}: N={n_total}, threshold={thresh:.2f} counts "
+#                       f"(max of {mincount_pct}% of total and floor {mincount_floor}), "
+#                       f"points retained={total_counts / n_total:.3f}, "
+#                       f"bins kept={good.sum()}")
+
+#             if total_counts > 0:
+#                 x_mean = np.sum(xgrid * counts_cut) / total_counts
+#                 y_mean = np.sum(ygrid * counts_cut) / total_counts
+#                 ax.scatter(x_mean, y_mean, marker='^', color=color, s=2*mean_marker_size,
+#                            edgecolors=color, linewidths=1.5, zorder=10, label=sc.upper())
+#                 mean_points.append((x_mean, y_mean))
+
+#                 if cgl_line:
+#                     yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
+#                     ax.plot(xline_cgl, yline_cgl, color=color, linestyle='-', linewidth=1, alpha=0.8, zorder=9)
+
+#     if meanfit and len(mean_points) >= 2:
+#         mean_points_arr = np.array(mean_points)
+#         mx_fit = np.log10(mean_points_arr[:, 0])
+#         my_fit = np.log10(mean_points_arr[:, 1])
+#         m_mean, c_mean = np.polyfit(mx_fit, my_fit, 1)  # equally weighted, one point per spacecraft
+
+#         xline_mean = np.logspace(xrange[0], xrange[1], 100)
+#         yline_mean = 10**(m_mean * np.log10(xline_mean) + c_mean)
+#         ax.plot(xline_mean, yline_mean, color='blue', linestyle='-', linewidth=1.5, zorder=11,
+#                 label=rf'Means fit: $\beta_\parallel^{{{m_mean:.2f}}}$')
+
+#     ax.set_facecolor('lightgray')
+#     ax.set_xlabel(x_label, fontdict={'size': 20})
+#     ax.set_ylabel(y_label, fontdict={'size': 20})
+#     ax.set_title(title, fontdict={'size': 20})
+#     ax.set_xlim(10**(xrange[0]), 10**(xrange[1]))
+#     ax.set_ylim(10**(-1), 10**(1))
+#     ax.axhline(y=1, color='k', linestyle='-')
+#     ax.axvline(x=1, color='k', linestyle='-')
+#     ax.set_xscale('log')
+#     ax.set_yscale('log')
+#     ax.tick_params(labelsize=15)
+#     ax.plot(beta_par_range, mirror_threshold, label='Mirror', color='k', linestyle='dotted', linewidth=2)
+#     ax.plot(beta_par_range, firehose_threshold, label='Oblique FH', color='k', linestyle='--', linewidth=2)
+#     ax.plot(beta_par_range, cyclotron_threshold, label='IC', color='k', linestyle='dotted', linewidth=1)
+#     ax.plot(beta_par_range, parfirehose_threshold, label='Parallel FH', color='k', linestyle='--', linewidth=1)
+#     ax.legend(fontsize=15, framealpha=1, loc='upper right')
+
+#     # TEMPORARY
+#     # ax.axvline(x=0.7807)
+#     # ax.axhline(y=0.90714)
+#     plt.show()
+#     return fig, ax
 
 def brazil_multi(betapar_psp=None, Tparperp_psp=None,
-                  betapar_solo=None, Tparperp_solo=None,
-                  betapar_wind=None, Tparperp_wind=None,
-                  mask_psp=None, mask_solo=None, mask_wind=None,
-                  colors_dict={'psp': 'red', 'solo': 'green', 'wind': 'blueviolet'},
-                  x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\parallel}$',
-                  title='', nbins=50, mincount=10,
-                  fitline=False, xrange=[-3, 3], yrange=[-1, 1],
-                  contour_nlevels=5, norm=False,
-                  plot_type='contour', scatter_size=1, scatter_alpha=0.3,
-                  scatter_max_points=None, mean_marker_size=120,
-                  cgl_line=True, cgl_exponent=-1,
-                  meanfit=False):
+                 betapar_solo=None, Tparperp_solo=None,
+                 betapar_wind=None, Tparperp_wind=None,
+                 mask_psp=None, mask_solo=None, mask_wind=None,
+                 colors_dict={'PSP': 'red', 'SolO': 'green', 'Wind': 'blueviolet'},
+                 x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\parallel}$',
+                 title='', nbins=50, mincount_pct=0.3, mincount_floor=0.,
+                 fitline=False, xrange=[-3, 3], yrange=[-1, 1],
+                 contour_nlevels=5, norm=True,
+                 mean_marker_size=40,
+                 cgl_line=True, cgl_exponent=-1,
+                 meanfit=False, print_retained=True,
+                 errorbars=True, err_percentiles=(25, 75),
+                 center='median'):
+    """
+    Brazil plot for PSP / SolO / Wind with contours of binned point counts.
 
-    # From Hellinger (2011)
-    # mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
-    # firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
-    # cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
-    # parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
+    mincount_pct : float
+        A bin is kept only if its count > (mincount_pct / 100) * N_valid, where N_valid is
+        that spacecraft's number of finite, masked points.
+
+    mincount_floor : float
+        Minimum count floor. The effective threshold is
+        max((mincount_pct / 100) * N_valid, mincount_floor), and a bin is kept only if its
+        count is strictly greater than it (floor=1 removes all single-count bins).
+
+    The lowest contour level, the center marker, and the percentile bars all use only
+    bins above this threshold.
+
+    center : 'mean' or 'median'
+        'mean'   -> counts-weighted bin-center average over the kept bins.
+        'median' -> marginal medians of the raw points in the kept bins.
+
+    errorbars / err_percentiles : percentile bars through the center marker, computed
+        from the raw points in the kept bins.
+
+    print_retained : print each spacecraft's threshold, fraction of points retained, and
+        number of bins kept (useful for the figure caption).
+    """
+
+    if center not in ('mean', 'median'):
+        raise ValueError("center must be 'mean' or 'median'")
 
     mirror_params = [0.77, 0.76, -0.016]  # [a, b, beta0]
     firehose_params = [-1.4, 1.0, -0.11]  # [a, b, beta0]
     cyclotron_params = [0.43, 0.42, -0.0004]  # [a, b, beta0]
     parfirehose_params = [-0.47, 0.53, 0.59]  # [a, b, beta0]
-    
+
     beta_par_range = np.logspace(xrange[0], xrange[1], 100)
     mirror_threshold = stability_condition(beta_par_range, *mirror_params)
     firehose_threshold = stability_condition(beta_par_range, *firehose_params)
@@ -288,12 +854,12 @@ def brazil_multi(betapar_psp=None, Tparperp_psp=None,
     xline_cgl = np.logspace(xrange[0], xrange[1], 100)
 
     spacecraft_data = {
-        'psp': (betapar_psp, Tparperp_psp, mask_psp),
-        'solo': (betapar_solo, Tparperp_solo, mask_solo),
-        'wind': (betapar_wind, Tparperp_wind, mask_wind),
+        'PSP': (betapar_psp, Tparperp_psp, mask_psp),
+        'SolO': (betapar_solo, Tparperp_solo, mask_solo),
+        'Wind': (betapar_wind, Tparperp_wind, mask_wind),
     }
 
-    mean_points = []  # collects (x_mean, y_mean) for each spacecraft actually plotted
+    center_points = []  # (x_center, y_center) for each spacecraft actually plotted
 
     fig, ax = plt.subplots(figsize=(10, 8))
 
@@ -312,85 +878,89 @@ def brazil_multi(betapar_psp=None, Tparperp_psp=None,
 
         color = colors_dict.get(sc, 'k')
 
-        if plot_type == 'scatter':
-            x_plot, y_plot = x_valid, y_valid
-            if scatter_max_points is not None and x_plot.size > scatter_max_points:
-                idx = np.random.choice(x_plot.size, scatter_max_points, replace=False)
-                x_plot, y_plot = x_plot[idx], y_plot[idx]
+        counts, xedges, yedges, _ = binned_statistic_2d(
+            x_valid, y_valid, None, statistic='count', bins=[xbins, ybins])
 
-            ax.scatter(x_plot, y_plot, s=scatter_size, alpha=scatter_alpha,
-                       color=color, edgecolors='none')
+        # per-spacecraft threshold: percentage of total valid points, with a floor
+        n_total = x_valid.size
+        thresh = max((mincount_pct / 100.0) * n_total, mincount_floor)
 
-            # mark the mean position of this spacecraft's points
-            x_mean = np.mean(x_valid)
-            y_mean = np.mean(y_valid)
-            ax.scatter(x_mean, y_mean, marker='^', color=color, s=2*mean_marker_size,
-                       edgecolors='k', linewidths=1.5, zorder=10, label=sc.upper())
-            mean_points.append((x_mean, y_mean))
+        if counts.max() <= thresh:
+            continue  # nothing above threshold for this spacecraft
+
+        # counts are integers and bins are kept if count > thresh, so draw the lowest
+        # contour halfway between the last excluded and first included integer count
+        # (avoids a level sitting exactly on an integer, which contours degenerately)
+        level_low = np.floor(thresh) + 0.5
+
+        if norm:
+            plot_counts = counts / n_total
+            plot_thresh = level_low / n_total
+            plot_max = counts.max() / n_total
+        else:
+            plot_counts = counts
+            plot_thresh = level_low
+            plot_max = counts.max()
+
+        contour_levels = np.logspace(np.log10(plot_thresh), np.log10(plot_max), contour_nlevels)
+        ax.contour(xcenters, ycenters, plot_counts.T, levels=contour_levels,
+                   colors=color, linewidths=0.5, alpha=0.8)
+
+        # bins above threshold: the same bins the contours represent
+        good = counts > thresh
+        counts_cut = np.where(good, counts, 0)
+        total_counts = counts_cut.sum()  # > 0 guaranteed, since counts.max() > thresh
+
+        if print_retained:
+            print(f"{sc}: N={n_total}, threshold={thresh:.2f} counts "
+                  f"(max of {mincount_pct}% of total and floor {mincount_floor}), "
+                  f"points retained={total_counts / n_total:.3f}, "
+                  f"bins kept={good.sum()}")
+
+        if total_counts > 0:
+            # raw points that fall in the good bins
+            xi = np.digitize(x_valid, xbins) - 1
+            yi = np.digitize(y_valid, ybins) - 1
+            inrange = (xi >= 0) & (xi < len(xbins) - 1) & (yi >= 0) & (yi < len(ybins) - 1)
+            in_good = np.zeros(x_valid.size, dtype=bool)
+            in_good[inrange] = good[xi[inrange], yi[inrange]]
+            x_good = x_valid[in_good]
+            y_good = y_valid[in_good]
+
+            if center == 'median':
+                x_c = np.median(x_good)
+                y_c = np.median(y_good)
+            else:  # 'mean': counts-weighted bin-center average over good bins
+                xgrid, ygrid = np.meshgrid(xcenters, ycenters, indexing='ij')
+                x_c = np.sum(xgrid * counts_cut) / total_counts
+                y_c = np.sum(ygrid * counts_cut) / total_counts
+
+            ax.scatter(x_c, y_c, marker='D', color=color, s=mean_marker_size,
+                       edgecolors=color, linewidths=1.5, zorder=10, label=sc)
+            center_points.append((x_c, y_c))
+
+            if errorbars and in_good.any():
+                _draw_percentile_bars(ax, x_c, y_c, x_good, y_good, color,
+                                      percentiles=err_percentiles)
 
             if cgl_line:
-                yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
-                ax.plot(xline_cgl, yline_cgl, color=color, linestyle=':', linewidth=1.5, alpha=0.8, zorder=9)
+                yline_cgl = y_c * (xline_cgl / x_c) ** cgl_exponent
+                ax.plot(xline_cgl, yline_cgl, color=color, linestyle='-', linewidth=1,
+                        alpha=0.8, zorder=9)
 
-        elif plot_type == 'means_only':
-            # just the mean marker, no contour or scatter cloud
-            x_mean = np.mean(x_valid)
-            y_mean = np.mean(y_valid)
-            ax.scatter(x_mean, y_mean, marker='^', color=color, s=4*mean_marker_size,
-                       edgecolors='k', linewidths=1.5, zorder=10, label=sc.upper())
-            mean_points.append((x_mean, y_mean))
+    if meanfit and len(center_points) >= 2:
+        pts = np.array(center_points)
+        mx_fit = np.log10(pts[:, 0])
+        my_fit = np.log10(pts[:, 1])
+        m_fit, c_fit = np.polyfit(mx_fit, my_fit, 1)  # equally weighted, one point per spacecraft
 
-            if cgl_line:
-                yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
-                ax.plot(xline_cgl, yline_cgl, color=color, linestyle=':', linewidth=1.5, alpha=0.8, zorder=9)
+        xline_fit = np.logspace(xrange[0], xrange[1], 100)
+        yline_fit = 10**(m_fit * np.log10(xline_fit) + c_fit)
+        fit_name = 'Medians' if center == 'median' else 'Means'
+        ax.plot(xline_fit, yline_fit, color='blue', linestyle='-', linewidth=1.5, zorder=11,
+                label=rf'{fit_name} fit: $\beta_\parallel^{{{m_fit:.2f}}}$')
 
-        else:  # plot_type == 'contour'
-            counts, xedges, yedges, _ = binned_statistic_2d(
-                x_valid, y_valid, None, statistic='count', bins=[xbins, ybins])
-
-            if counts.max() <= mincount:
-                continue  # nothing to contour for this spacecraft
-
-            if norm:
-                total = x_valid.size  # total valid points for this spacecraft
-                plot_counts = counts / total
-                plot_mincount = mincount / total
-                plot_max = counts.max() / total
-            else:
-                plot_counts = counts
-                plot_mincount = mincount
-                plot_max = counts.max()
-
-            contour_levels = np.logspace(np.log10(plot_mincount), np.log10(plot_max), contour_nlevels)
-            cs = ax.contour(xcenters, ycenters, plot_counts.T, levels=contour_levels,
-                             colors=color, linewidths=0.6, alpha=0.4)
-
-            # mark the counts-weighted mean bin location (centroid of the binned distribution)
-            xgrid, ygrid = np.meshgrid(xcenters, ycenters, indexing='ij')
-            total_counts = counts.sum()
-            if total_counts > 0:
-                x_mean = np.sum(xgrid * counts) / total_counts
-                y_mean = np.sum(ygrid * counts) / total_counts
-                ax.scatter(x_mean, y_mean, marker='^', color=color, s=2*mean_marker_size,
-                           edgecolors=color, linewidths=1.5, zorder=10, label=sc.upper())
-                mean_points.append((x_mean, y_mean))
-
-                if cgl_line:
-                    yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
-                    ax.plot(xline_cgl, yline_cgl, color=color, linestyle='-', linewidth=1, alpha=0.8, zorder=9)
-
-    if meanfit and len(mean_points) >= 2:
-        mean_points_arr = np.array(mean_points)
-        mx_fit = np.log10(mean_points_arr[:, 0])
-        my_fit = np.log10(mean_points_arr[:, 1])
-        m_mean, c_mean = np.polyfit(mx_fit, my_fit, 1)  # equally weighted, one point per spacecraft
-
-        xline_mean = np.logspace(xrange[0], xrange[1], 100)
-        yline_mean = 10**(m_mean * np.log10(xline_mean) + c_mean)
-        ax.plot(xline_mean, yline_mean, color='blue', linestyle='-', linewidth=1.5, zorder=11,
-                label=rf'Means fit: $\beta_\parallel^{{{m_mean:.2f}}}$')
-
-    ax.set_facecolor('lightgray')
+    ax.set_facecolor('whitesmoke')
     ax.set_xlabel(x_label, fontdict={'size': 20})
     ax.set_ylabel(y_label, fontdict={'size': 20})
     ax.set_title(title, fontdict={'size': 20})
@@ -405,10 +975,11 @@ def brazil_multi(betapar_psp=None, Tparperp_psp=None,
     ax.plot(beta_par_range, firehose_threshold, label='Oblique FH', color='k', linestyle='--', linewidth=2)
     ax.plot(beta_par_range, cyclotron_threshold, label='IC', color='k', linestyle='dotted', linewidth=1)
     ax.plot(beta_par_range, parfirehose_threshold, label='Parallel FH', color='k', linestyle='--', linewidth=1)
-    ax.legend(fontsize=15,framealpha=1,loc='upper right')
+    ax.legend(fontsize=15, framealpha=1, loc='upper right')
+
     plt.show()
     return fig, ax
-# brazilplot(1e3*allbeta_par, r'$\beta_\parallel$', r'$T_{\perp}/T_{\parallel}$', r'$v_x$'
+
 
 
 # nratio = abs(alln)/np.nanmean(abs(alln))
@@ -441,79 +1012,73 @@ def brazil_multi(betapar_psp=None, Tparperp_psp=None,
 #Here's synthetic test data for all three spacecraft, positioned in different regions of beta_par space with different characteristic anisotropies (mimicking the real physics — PSP near the Sun sees lower beta and larger anisotropies, WIND at 1 AU sees higher beta and more isotropic plasma):
 
 # python
-np.random.seed(42)
+# np.random.seed(42)
 
-def make_test_data(n, beta_center_log10, beta_spread, aniso_center_log10, aniso_spread):
-    """Generate synthetic betapar and Tparperp arrays clustered around a
-    given region of (beta_par, Tperp/Tpar) space."""
-    log_beta = np.random.normal(beta_center_log10, beta_spread, n)
-    betapar = 10**log_beta
+# def make_test_data(n, beta_center_log10, beta_spread, aniso_center_log10, aniso_spread):
+#     """Generate synthetic betapar and Tparperp arrays clustered around a
+#     given region of (beta_par, Tperp/Tpar) space."""
+#     log_beta = np.random.normal(beta_center_log10, beta_spread, n)
+#     betapar = 10**log_beta
 
-    # y-axis in the plot is Tperp/Tpar = 1/Tparperp, so build in that space
-    log_aniso = np.random.normal(aniso_center_log10, aniso_spread, n)
-    Tperp_over_Tpar = 10**log_aniso
-    Tparperp = 1 / Tperp_over_Tpar  # since brazil_multi computes y = 1/Tparperp
+#     # y-axis in the plot is Tperp/Tpar = 1/Tparperp, so build in that space
+#     log_aniso = np.random.normal(aniso_center_log10, aniso_spread, n)
+#     Tperp_over_Tpar = 10**log_aniso
+#     Tparperp = 1 / Tperp_over_Tpar  # since brazil_multi computes y = 1/Tparperp
 
-    return betapar, Tparperp
+#     return betapar, Tparperp
 
-# PSP: near the Sun -> lower beta_par, larger anisotropies (both mirror- and
-# firehose-leaning), clustered around beta_par ~ 0.3
-betapar_psp, Tparperp_psp = make_test_data(
-    n=20000, beta_center_log10=-0.5, beta_spread=0.25,
-    aniso_center_log10=0.25, aniso_spread=0.15)
+# # PSP: near the Sun -> lower beta_par, larger anisotropies (both mirror- and
+# # firehose-leaning), clustered around beta_par ~ 0.3
+# betapar_psp, Tparperp_psp = make_test_data(
+#     n=20000, beta_center_log10=-0.5, beta_spread=0.25,
+#     aniso_center_log10=0.25, aniso_spread=0.15)
 
-# Solo: intermediate distance -> beta_par ~ 1, moderate anisotropy
-betapar_solo, Tparperp_solo = make_test_data(
-    n=20000, beta_center_log10=0.0, beta_spread=0.25,
-    aniso_center_log10=0.0, aniso_spread=0.12)
+# # Solo: intermediate distance -> beta_par ~ 1, moderate anisotropy
+# betapar_solo, Tparperp_solo = make_test_data(
+#     n=20000, beta_center_log10=0.0, beta_spread=0.25,
+#     aniso_center_log10=0.0, aniso_spread=0.12)
 
-# WIND: 1 AU -> higher beta_par, closer to isotropic (Tperp/Tpar near 1)
-betapar_wind, Tparperp_wind = make_test_data(
-    n=20000, beta_center_log10=0.6, beta_spread=0.3,
-    aniso_center_log10=-0.15, aniso_spread=0.15)
+# # WIND: 1 AU -> higher beta_par, closer to isotropic (Tperp/Tpar near 1)
+# betapar_wind, Tparperp_wind = make_test_data(
+#     n=20000, beta_center_log10=0.6, beta_spread=0.3,
+#     aniso_center_log10=-0.15, aniso_spread=0.15)
 
-# masks (all positive Tparperp already, but matching the function's default pattern)
-mask_psp = Tparperp_psp > 0
-mask_solo = Tparperp_solo > 0
-mask_wind = Tparperp_wind > 0
-
-
+# # masks (all positive Tparperp already, but matching the function's default pattern)
+# mask_psp = Tparperp_psp > 0
+# mask_solo = Tparperp_solo > 0
+# mask_wind = Tparperp_wind > 0
 
 
 
-#%%
+
 fig, ax = brazil_multi(betapar_psp=betaparspsp_preceding, Tparperp_psp=Tparperppsp_preceding,
                         betapar_solo=betaparssolo_preceding, Tparperp_solo=Tparperpsolo_preceding,
                         betapar_wind=betaparswind_preceding, Tparperp_wind=Tparperpwind_preceding,
-                        contour_nlevels=10,title = "Leading Slow Wind",plot_type='contour',
-                        mean_marker_size=35,cgl_exponent=-0.55,cgl_line=True,meanfit=False)
+                        contour_nlevels=10,title = "Leading Slow Wind",
+                        cgl_exponent=-0.55,cgl_line=False,meanfit=True)
 
-#%%
 fig, ax = brazil_multi(betapar_psp=betaparspsp_trailing, Tparperp_psp=Tparperppsp_trailing,
                         betapar_solo=betaparssolo_trailing, Tparperp_solo=Tparperpsolo_trailing,
                         betapar_wind=betaparswind_trailing, Tparperp_wind=Tparperpwind_trailing,
-                        contour_nlevels=10,title = "Trailing Slow Wind",plot_type='contour',
-                        mean_marker_size=35,cgl_line=False,meanfit=True)
-#%%
+                        contour_nlevels=10,title = "Trailing Slow Wind",
+                        cgl_line=False,meanfit=False)
 fig, ax = brazil_multi(betapar_psp=betaparspsp_shoulder, Tparperp_psp=Tparperppsp_shoulder,
                         betapar_solo=betaparssolo_shoulder, Tparperp_solo=Tparperpsolo_shoulder,
                         betapar_wind=betaparswind_shoulder, Tparperp_wind=Tparperpwind_shoulder,
-                        contour_nlevels=10,title = "Compression Region",plot_type='contour',
-                        mean_marker_size=35,cgl_line=False)
+                        contour_nlevels=10,title = "Compression Region",meanfit=True,
+                        cgl_line=False)
 
-#%%
 fig, ax = brazil_multi(betapar_psp=betaparspsp_fast, Tparperp_psp=Tparperppsp_fast,
                         betapar_solo=betaparssolo_fast, Tparperp_solo=Tparperpsolo_fast,
                         betapar_wind=betaparswind_fast, Tparperp_wind=Tparperpwind_fast,
-                        contour_nlevels=10,title = "Fast CH Wind",plot_type='contour',
-                        mean_marker_size=35,fitline=False,cgl_exponent=-1,meanfit=True)
+                        contour_nlevels=10,title = "Fast CH Wind",
+                        fitline=True,cgl_exponent=-1,meanfit=True)
 
-#%%
 fig, ax = brazil_multi(betapar_psp=betaparspsp_rarefaction, Tparperp_psp=Tparperppsp_rarefaction,
                         betapar_solo=betaparssolo_rarefaction, Tparperp_solo=Tparperpsolo_rarefaction,
                         betapar_wind=betaparswind_rarefaction, Tparperp_wind=Tparperpwind_rarefaction,
-                        contour_nlevels=10,title = "Rarefaction Region",plot_type='contour',
-                        mean_marker_size=35,cgl_line=False,cgl_exponent=-1,meanfit=False)
+                        contour_nlevels=10,title = "Rarefaction Region",
+                        cgl_line=False,cgl_exponent=-1,meanfit=True)
 
 #%%
 
@@ -733,12 +1298,12 @@ def get_vars(type = 'fast'):
     varray_norm = varray
     v_stdarray_norm = v_stdarray
     v_pctarray_norm = v_pctarray
-    # Barray_norm = (rarray**2)*Barray
-    Barray_norm = (rarray**1)*Barray
-    # B_stdarray_norm = (rarray**2)*B_stdarray
-    B_stdarray_norm = (rarray**1)*B_stdarray
-    # B_pctarray_norm = (rarray[:,None]**2)*B_pctarray
-    B_pctarray_norm = (rarray[:,None]**1)*B_pctarray
+    Barray_norm = (rarray**2)*Barray
+    # Barray_norm = (rarray**1)*Barray
+    B_stdarray_norm = (rarray**2)*B_stdarray
+    # B_stdarray_norm = (rarray**1)*B_stdarray
+    B_pctarray_norm = (rarray[:,None]**2)*B_pctarray
+    # B_pctarray_norm = (rarray[:,None]**1)*B_pctarray
     dB_array_norm = (rarray**2)*dB_array
     dB_stdarray_norm = (rarray**2)*dB_stdarray
     dB_pctarray_norm = (rarray[:,None]**2)*dB_pctarray
@@ -882,8 +1447,8 @@ for r in xr: plt.axvline(x=r, linestyle='dashed', color='k', linewidth=0.2)
 plt.ylabel(r"$n'v_R \ (\times 10^{15} m^{-2} s^{-1})$", fontsize=15)
 plt.xlim(0, 1.1)
 plt.yticks(fontsize=12)
-plt.xticks(xr, ['PSP \n $\\sim0.05$ AU', 'SOLO \n $\\sim0.3$ AU', 'WIND \n $\\sim1$ AU'], fontsize=12)
-plt.legend()
+plt.xticks(xr, ['PSP \n $\\sim0.05$ AU', 'SolO \n $\\sim0.3$ AU', 'Wind \n $\\sim1$ AU'], fontsize=12)
+plt.legend(fontsize=10)
 
 #%%
 import numpy as np
@@ -924,7 +1489,7 @@ for r in xr: plt.axvline(x=r, linestyle='dashed', color='k', linewidth=0.2)
 plt.xlim(0, 1.1)
 plt.yscale('linear')
 plt.yticks(fontsize=12)
-plt.xticks(xr, ['PSP \n $\\sim0.05$ AU', 'SOLO \n $\\sim0.3$ AU', 'WIND \n $\\sim1$ AU'], fontsize=12)
+plt.xticks(xr, ['PSP \n $\\sim0.05$ AU', 'SolO \n $\\sim0.3$ AU', 'Wind \n $\\sim1$ AU'], fontsize=12)
 # plt.legend(fontsize=12)
 plt.yscale('linear')
 
@@ -938,8 +1503,12 @@ sshoulder = Tshoulder/(nshoulder**(2/3))
 sfast = Tfast/(nfast**(2/3))
 srarefaction = Trarefaction/(nrarefaction**(2/3))
 strailing = Ttrailing/(ntrailing**(2/3))
+scaleT = 6.242e18
+scalen = (1e-6)**(2/3)
+scale=scaleT/scalen
 
 def s_with_err(T, T_pct, n, n_pct, scale=1.0):
+    scale=scaleT/scalen
     """T, n in SI (K or eV, m^-3). Returns scaled s = T/n^(2/3) and asymmetric yerr (2,N)."""
     N = len(T)
     eT = np.broadcast_to(np.asarray(pct_to_yerr(T, T_pct)), (2, N))  # [minus, plus]
@@ -971,7 +1540,7 @@ for r in xr: plt.axvline(x=r, linestyle='dashed', color='k', linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yscale('linear')
 plt.yticks(fontsize=12)
-plt.xticks(xr, ['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$'], fontsize=12)
+plt.xticks(xr, ['PSP \n $\\sim0.05$ AU', 'SOlO \n $\\sim0.3$ AU', 'Wind \n $\\sim1$ AU'], fontsize=12)
 # plt.legend()
 
 
@@ -990,7 +1559,7 @@ for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yticks(fontsize=12)
 # plt.yscale('log')
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12)
 
 #%%
@@ -1006,7 +1575,7 @@ plt.yscale('linear')
 for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr, ['PSP \n $\\sim0.05$ AU', 'SolO \n $\\sim0.3$ AU', 'Wind \n $\\sim1$ AU'], fontsize=12)
 # plt.legend(fontsize=12)
 
 
@@ -1025,7 +1594,7 @@ for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.ylim(150,900)
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12)
 
 
@@ -1046,7 +1615,7 @@ plt.xlim(0,1.1)
 plt.yticks(fontsize=12)
 plt.yscale('linear')
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12)
 
 #%%
@@ -1071,7 +1640,7 @@ for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yscale('linear')
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12)
 
 #%%
@@ -1092,7 +1661,7 @@ for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yscale('linear')
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12)
 
 # %%
@@ -1113,7 +1682,7 @@ for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yscale('linear')
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=20)
 
 #%%
@@ -1133,8 +1702,8 @@ for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yscale('log')
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
-plt.legend(fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
+# plt.legend(fontsize=12)
 #%%
 # Cpar
 f = 1e30 / kb
@@ -1148,7 +1717,7 @@ for r in xr: plt.axvline(x=r,linestyle='dashed',color='k',linewidth=0.2)
 plt.xlim(0,1.1)
 plt.yscale('log')
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12,framealpha=1)
 
 
@@ -1175,7 +1744,7 @@ plt.xlim(0,1.1)
 plt.yscale('log')
 plt.ylim(1e-1,10**2.2)
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12)
 #%%
 # Cpar normalized to PSP
@@ -1191,7 +1760,7 @@ plt.xlim(0,1.1)
 plt.yscale('log')
 plt.ylim(1e-1,10**2.2)
 plt.yticks(fontsize=12)
-plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SOLO \n $\sim0.3 \  AU$','WIND \n $\sim1 \ AU$	'],fontsize=12)
+plt.xticks(xr,['PSP \n $\sim0.05 \  AU$','SolO \n $\sim0.3 \  AU$','Wind \n $\sim1 \ AU$	'],fontsize=12)
 # plt.legend(fontsize=12,framealpha=1)
 
 

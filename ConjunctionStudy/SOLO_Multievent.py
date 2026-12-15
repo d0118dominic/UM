@@ -174,7 +174,7 @@ ev1_reduced = ['2025-03-28/19:30', '2025-04-01/00:00'] #Full interval
 # enc23coronalhole_fast = [['2025-03-29/01:20','2025-04-01/16:20']] # Encounter 21
 # enc23coronalhole_slow = [['2025-04-04/00:00','2025-04-06/00:00']] # Encounter 21
 # enc23coronalhole_bound = [['2025-03-26/00:00','2025-03-29/00:00']] # Encounter 21
-enc23coronalhole_full = [['2025-03-23/12:00','2025-04-07/06:00']] # Encounter 21
+enc23coronalhole_full = [['2025-03-19/12:00','2025-04-07/06:00']] # Encounter 21
 
 enc23coronalhole_fast = [['2025-03-29/01:20','2025-04-01/16:20']] # Encounter 21
 enc23coronalhole_shoulder = [['2025-03-26/20:00','2025-03-28/12:00']] # Encounter 21
@@ -187,7 +187,7 @@ enc23coronalhole_rarefaction = [['2025-04-02/00:00','2025-04-04/00:00']] # Encou
 
 # enc23coronalhole_rarefaction = [['2025-04-03/00:00','2025-04-05/00:00']] # Encounter 21
 # enc23coronalhole_shoulder = [['2025-03-25/20:00','2025-03-27/12:00']] # Encounter 21
-eventlist=enc23coronalhole_full
+eventlist=enc23coronalhole_preceding
 
 
 
@@ -327,8 +327,8 @@ allBmags = np.zeros_like(allB[:,0])
 
 for i in range(len(allv)):
 	allvmags[i] = np.linalg.norm(allv[i])
-	# allBmags[i] = np.linalg.norm(allB[i])
-	allBmags[i] = abs(allB[i,0])
+	allBmags[i] = np.linalg.norm(allB[i])
+	# allBmags[i] = abs(allB[i,1])
 
 allCpar = (alln*allTpar*allBmags**2)/(alln**3)
 allCperp = (alln*allTperp)/(alln*allBmags)

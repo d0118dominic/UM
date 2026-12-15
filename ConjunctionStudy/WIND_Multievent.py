@@ -192,7 +192,8 @@ ev1_reduced = ['2025-03-28/00:00', '2025-03-31/00:00'] #Full interval
 # enc23coronalhole_fast = [['2025-03-27/12:00','2025-03-28/00:00']] # Encounter 21
 # enc23coronalhole_slow = [['2025-03-30/12:00','2025-03-31/12:00']] # Encounter 21
 # enc23coronalhole_bound = [['2025-03-26/06:00','2025-03-27/12:00']] # Encounter 21
-enc23coronalhole_full = [['2025-03-25/12:00','2025-04-01/00:00']] # Encounter 21
+enc23coronalhole_full = [['2025-03-24/12:00','2025-04-02/00:00']] # Encounter 21
+enc23coronalhole_full = [['2025-03-24/12:00','2025-03-28/00:00']] # Encounter 21
 
 
 enc23coronalhole_fast = [['2025-03-27/12:00','2025-03-28/00:00']] # Encounter 21
@@ -202,12 +203,13 @@ enc23coronalhole_preceding = [['2025-03-25/22:00','2025-03-26/13:00']] # Encount
 enc23coronalhole_rarefaction = [['2025-03-28/18:00','2025-03-30/00:00']] # Encounter 21
 
 
-
+# Shorten away from HCS
+enc23coronalhole_preceding = [['2025-03-26/06:00','2025-03-26/13:00']] # Encounter 21
 
 
 # enc23coronalhole_rarefaction = [['2025-03-28/10:00','2025-03-30/12:00']] # Encounter 21
 # enc23coronalhole_preceding = [['2025-03-26/06:00','2025-03-26/15:00']] # Encounter 21
-eventlist=enc23coronalhole_full
+eventlist=enc23coronalhole_preceding
 
 
 allB_list = []
@@ -378,8 +380,8 @@ allvmags = allv
 allBmags = np.zeros_like(allB[:,0])
 for i in range(len(allv)):
 	# allvmags[i] = np.linalg.norm(allv[i])
-	# allBmags[i] = np.linalg.norm(allB[i])
-	allBmags[i] = abs(allB[i,0])
+	allBmags[i] = np.linalg.norm(allB[i])
+	# allBmags[i] = abs(allB[i,1])
 
 def get_windpcts():
 	nupper = 1e-6*np.nanpercentile(alln,75)

@@ -434,7 +434,7 @@ enc23coronalhole_fast = [['2025-03-23/01:00','2025-03-23/04:00']] # Encounter 21
 enc23coronalhole_slow = [['2025-03-22/19:00','2025-03-22/22:00']] # Encounter 21
 enc23coronalhole_bound = [['2025-03-23/06:00','2025-03-23/09:00']] # Encounter 21
 enc23coronalhole_full = [['2025-03-22/12:00','2025-03-24/00:00']] # Encounter 21
-enc23coronalhole_full = [['2025-03-22/18:00','2025-03-23/18:00']] # Encounter 21
+enc23coronalhole_full = [['2025-03-22/18:00','2025-03-23/20:00']] # Encounter 21
 
 
 enc23coronalhole_fast = [['2025-03-23/01:00','2025-03-23/04:00']] # Encounter 21
@@ -505,7 +505,7 @@ eventlist = [recent_perihelia[2]]
 # enc23coronalhole_shoulder = [['2025-03-23/09:00','2025-03-23/10:30']] # Encounter 21
 # enc23coronalhole_shoulder = [['2025-03-23/10:30','2025-03-23/12:00']] # Encounter 21
 # enc23coronalhole_shoulder = [['2025-03-23/12:00','2025-03-23/01:30']] # Encounter 21
-eventlist = enc23coronalhole_full
+eventlist = enc23coronalhole_rarefaction
 # eventlist = [['2022-09-06/18:00','2022-09-07/06:00']]
 # eventlist = [sub_alfs[1]]
 
@@ -982,10 +982,11 @@ for i in range(len(eventlist)):
 	allbeta_par = np.concat([allbeta_par, beta_par])
 	
 	##########
-	# allBmags = np.concat([allBmags,Bmag_mean])
-	allBmags = np.concat([allBmags,abs(Br)])
+	allBmags = np.concat([allBmags,Bmag_mean])
+	# allBmags = np.concat([allBmags,abs(Bt)])
 	
-	allvmags = np.concat([allvmags,vmag_mean])
+	# allvmags = np.concat([allvmags,vmag_mean])
+	allvmags = np.concat([allvmags,allvr])
 	allva = np.concat([allva,va_mean])
 	allva_inst = np.concat([allva_inst,va])
 	# allvbalignment = np.concat([allvbalignment,vB_alignment])

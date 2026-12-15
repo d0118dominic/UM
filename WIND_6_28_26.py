@@ -96,30 +96,6 @@ def get_mean(var,int):
 	smoothed_var = np.convolve(var,box,mode='same')
 	return smoothed_var
 
-def get_mean(var, int):
-    var = np.asarray(var, dtype=float)
-    n = len(var)
-    size = int  # (shadows the built-in int() inside this function — see note below)
-
-    valid = ~np.isnan(var)
-    var_filled = np.where(valid, var, 0.0)
-    box = np.ones(size)
-
-    # Use 'full' convolution + centered slice so output length always equals len(var),
-    # even if the window is larger than the array itself.
-    full_sum = np.convolve(var_filled, box, mode='full')
-    full_count = np.convolve(valid.astype(float), box, mode='full')
-
-    start = (size - 1) // 2
-    sum_smoothed = full_sum[start:start + n]
-    count_smoothed = full_count[start:start + n]
-
-    with np.errstate(invalid='ignore', divide='ignore'):
-        smoothed_var = sum_smoothed / count_smoothed
-    smoothed_var[count_smoothed == 0] = np.nan
-
-    return smoothed_var
-
 # computes mean of each vector component (the n_minutes & minuteinterval stuff will be explained later)
 def get_vecmean(vec,interval):   # Vector mean
 	vec1_mean = get_mean(vec[:,0],interval)
@@ -355,65 +331,9 @@ def y_error_bars(var,counts,p):
 	
 	return error 
 
-
-# New Functions
-
-# Simple smoothing function to get list of averaged variables
-def smooth_var (t_windows,scalvar):
-	#vx = V[:, 0]
-	var_array = []
-	# protect against going out of bounds from the array 
-	for i in range(len(t_windows)):
-		T = t_windows[i]
-		var = get_mean(scalvar, T*minuteint)
-		var_array.append(var)
-	return var_array
-
-#Time derivative function.  Not used atm but may be later.  
-def ddt_var (var):
-	deltavar,deltavar_norm = np.zeros_like(var),np.zeros_like(var)
-	for i in range(len(var)-1):
-		deltavar[i] = np.abs(np.gradient(var[i]))
-		deltavar_norm[i] = deltavar[i]/((t_windows[i+1]-t_windows[i])*var[i])
-	return deltavar_norm
-
-# The same basic delta function as before
-# Computes the normalized difference between small and large mean
-def delta_var (var):
-	deltavar,deltavar_norm = np.zeros_like(var),np.zeros_like(var)
-	for i in range(len(var)-1):
-		deltavar[i] = np.abs(var[i]-var[i+1])
-		deltavar_norm[i] = deltavar[i]/var[i+1]
-	return deltavar_norm
-
-# Takes a variable and a threshold
-# If var>=threshold, sets value = 1, sets to zero otherwise
-def make_binary (var,th):
-	newvar = np.zeros_like(var)
-	for i in range(len(var)):
-		if var[i]>=th:
-			newvar[i] = 1
-		else:
-			newvar[i] = 0
-	return newvar
-
-
-#(meant to handle the binary array)
-# Determines if theres a change from 1 to 0 or 0 to 1
-# This is designed to only identify the edges of structures
-def get_struc_edges(var,label = '??'):
-	newvar,counts = np.zeros_like(var),np.zeros(len(var))
-	# print('\n Number of structure edges for '+label+':')
-	# print('\n')
-	for i in range(len(var)):
-		newvar[i] = abs(np.gradient(var[i]))
-		counts[i] = len(newvar[i][newvar[i]!=0])
-		# print(len(newvar[i][newvar[i]>0]))
-	return newvar,counts
-
 #%%
 
-trange=['2019-01-01/00:00', '2019-01-30/00:00']
+trange=['2019-01-01/00:00', '2019-01-20/00:00']
 # trange=['2019-01-20/00:00', '2019-01-30/00:00']
 swe_vars = pyspedas.projects.wind.swe(trange=trange,no_update=True)
 # denstiy 
@@ -493,7 +413,6 @@ d_windows = np.array([4,10,100,1000,10000])
 # d_windows = np.array([4,100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000])
 # d_windows = np.array([4,100,200,300,400,500,600,700,800,900,1000])#,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000])
 # d_windows = np.array([1000,2000,3000,4000,5000,6000,7000,8000,9000,10000])#,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000])
-# d_windows = np.array([10000,20000,30000,40000,50000,60000,70000,80000,90000,100000])#,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000])
 
 
 x = np.arange(len(d_windows)-1)
@@ -509,7 +428,7 @@ def make_d_windows():
 	return a
 
 def make_labels(d_windows):
-    return [f"{d_windows[i]}-{d_windows[i+1]} $R_E$" for i in range(len(d_windows) - 1)]
+    return [f"{d_windows[i]}-{d_windows[i+1]}" for i in range(len(d_windows) - 1)]
 
 # d_windows = make_d_windows()
 
@@ -528,230 +447,9 @@ t_windows=t_windows_mean
 
 #%%
 
-# 
-def getvars(threshold,windtype='mean'):
-	threshold=threshold
-	# Just gets the smoothed variables on the different timescales
-	if windtype=='mean':
-		b = smooth_var(t_windows,Bmag)
-		v = smooth_var(t_windows,vmag)
-		n = smooth_var(t_windows,ni)
-	if windtype=='fast':
-		b = smooth_var(t_windows_high,Bmag)
-		v = smooth_var(t_windows_high,vmag)
-		n = smooth_var(t_windows_high,ni)
-	if windtype=='slow':
-		b = smooth_var(t_windows_low,Bmag)
-		v = smooth_var(t_windows_low,vmag)
-		n = smooth_var(t_windows_low,ni)
-	# Returns the normalized delta (there's also a ddt function which is a time derivative) 
-	# These arrays 
-	db = delta_var(b)[:-1]
-	dv = delta_var(v)[:-1]
-	dn = delta_var(n)[:-1]
-
-	# Sets all values above a threshold = 1, zero everywhere else
-	# Just flags what is and isn't a structure'
-	dbflags,dvflags,dnflags = np.zeros_like(db),np.zeros_like(dv),np.zeros_like(dn)
-	print('For a threshold of '+str(int(threshold*100))+'%')
-	for i in range(len(db)):
-		dbflags[i] = make_binary(db[i],threshold)
-		dvflags[i] = make_binary(dv[i],threshold)
-		dnflags[i] = make_binary(dn[i],threshold)
-
-	# Make an array that looks for where the flagged structures begin or end
-	# If the gradient>0, then it is counted
-	# This should only catch the edges of structures 
-	db_edges,bcounts = get_struc_edges(dbflags,label='db')
-	print('B Structures:')
-	print(bcounts/2)
-	dv_edges,vcounts = get_struc_edges(dvflags,label='dv')
-	print('\nV Structures:')
-	print(vcounts/2)
-	dn_edges,ncounts = get_struc_edges(dnflags,label ='dn')
-	print('\nN Structures:')
-	print(ncounts/2)
-	return threshold,b,v,n,db,dv,dn,dbflags,dvflags,dnflags,bcounts/2,vcounts/2,ncounts/2,2*db_edges,2*dv_edges,2*dn_edges
-
-def multicounts(type='bvn'):
-	flags = np.zeros_like(dbflags)
-	for j in range(len(flags)):
-		if type=='bvn':
-			for i in range(len(flags[0])):
-				if ((dbflags[j][i]>0)&(dvflags[j][i]>0)&(dnflags[j][i]>0)):
-					flags[j][i]=1
-				else:
-					flags[j][i]=0
-			# edges,counts = get_struc_edges(flags)
-		if type=='bv':
-			for i in range(len(flags[0])):
-				if ((dbflags[j][i]>0)&(dvflags[j][i]>0)):
-					flags[j][i]=1
-				else:
-					flags[j][i]=0
-			# edges,counts = get_struc_edges(flags)
-		if type=='vn':
-			for i in range(len(flags[0])):
-				if ((dvflags[j][i]>0)&(dnflags[j][i]>0)):
-					flags[j][i]=1
-				else:
-					flags[j][i]=0
-			# edges,counts = get_struc_edges(flags)
-		if type=='bn':
-			for i in range(len(flags[0])):
-				if ((dbflags[j][i]>0)&(dnflags[j][i]>0)):
-					flags[j][i]=1
-				else:
-					flags[j][i]=0
-	edges,counts = get_struc_edges(flags)
-	return counts/2
-
-#%%
-threshold=0.1
-# threshold,b_fast,v_fast,n_fast,db_fast,dv_fast,dn_fast,dbflags_fast,dvflags_fast,dnflags_fast,bcounts_fast,vcounts_fast,ncounts_fast,dbedges_fast,dvedges_fast,dnedges_fast = getvars(threshold=threshold,windtype='fast')
-# threshold,b_slow,v_slow,n_slow,db_slow,dv_slow,dn_slow,dbflags_slow,dvflags_slow,dnflags_slow,bcounts_slow,vcounts_slow,ncounts_slow,dbedges_slow,dvedges_slow,dnedges_slow = getvars(threshold=threshold,windtype='slow')
-threshold,b,v,n,db,dv,dn,dbflags,dvflags,dnflags,bcounts,vcounts,ncounts,dbedges,dvedges,dnedges= getvars(threshold=threshold,windtype='mean')
-#%%
-bvncounts = multicounts(type='bvn')
-bvcounts = multicounts(type='bv')
-vncounts = multicounts(type='vn')
-bncounts = multicounts(type='bn')
-#%%
-print('BVN Structures')
-print(bvncounts)
-print('\n BV Structures')
-print(bvcounts)
-print('\n VN Structures')
-print(vncounts)
-print('\n BN Structures')
-print(bncounts)
-#%%
-x = np.arange(len(bcounts))
-labels = np.array(make_labels(d_windows)) if 'd_windows' in locals() else [f"W{i+1}" for i in range(len(d_windows))]
-width = 0.25
-plt.bar(x-width,bcounts,label = 'B Structures',width=width,color='b')
-plt.bar(x,vcounts,label = 'V Structures',width=width,color='red')
-plt.bar(x+width,ncounts,label = 'N Structures',width=width,color='g')
-# plt.bar(x+1.5*width,bncounts,label = type.upper()+' Structures',width=width,color='k')
-plt.xticks(x,labels)
-plt.ylabel('Counts')
-plt.ylim(1e0,1e5)
-plt.title('Number of structure edges at '+str(int(threshold*100))+'% threshold')
-plt.legend()
-plt.yscale('log')
 
 
-#%%
-# width = 0.25
-plt.bar(x-width,bvncounts,label = 'BVN Structures',width=width,color='k')
-plt.bar(x-width/2,bvcounts,label = 'BV Structures',width=width,color='purple')
-plt.bar(x,bncounts,label = 'BN Structures',width=width,color = 'teal')
-plt.bar(x+width/2,vncounts,label = 'VN Structures',width=width,color='orange')
-plt.ylabel('Counts')
-plt.ylim(1e-1,1e5)
-plt.yscale('log')
-# plt.xticks(x,labels)
-plt.title('Number of structure edges at '+str(int(threshold*100))+'% threshold')
-plt.legend()
-plt.yscale('log')
-#%%
-
-
-
-
-
-def hilight_structures(var,dvar,flags,threshold=threshold,scale=0,ylabel='Var'):
-	fig,ax = plt.subplots(2,1,figsize=(12,6))
-	ax[0].plot(var[scale],label='')
-	ax[1].plot(dvar[scale],label='')
-	ax[0].fill_between(range(len(timeax)), max(var[scale]), where=(flags[scale]>0),lw=0.2, alpha=0.3,color='r')
-	ax[1].fill_between(range(len(timeax)), 1, where=(flags[scale]>0),lw=0.2, alpha=0.3,color='r')
-	ax[1].axhline(y=threshold, color='k', linestyle='--', label='Threshold')
-	ax[0].set_ylim(0,max(var[scale]))
-	ax[1].set_ylim(0,1)
-	ax[0].set_ylabel(ylabel)
-	ax[1].set_ylabel('$\delta$'+ylabel+' / '+ylabel)
-	return
-
-hilight_structures(b,db,dbflags,threshold=threshold,scale=0,ylabel='B')
-hilight_structures(v,dv,dvflags,threshold=threshold,scale=0,ylabel='V')
-hilight_structures(n,dn,dnflags,threshold=threshold,scale=0,ylabel='N')
-
-
-
-
-#%%
-
-
-
-
-
-
-
-
-
-
-#%%
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# def make_multibinary (th,type = 'bvn'):
-# 	var = db[0]
-# 	newvar = np.zeros_like(db)
-# 	for j in range(len(db)):
-# 		if type=='bvn':
-# 			for i in range(len(var)):
-# 				if ((db[j][i]>=th)&(dv[j][i]>=th)&(dn[j][i]>=th)):
-# 					newvar[j][i] = 1
-# 				else:
-# 					newvar[j][i] = 0
-# 		if type=='bv':
-# 			for i in range(len(var)):
-# 				if ((db[j][i]>=th)&(dv[j][i]>=th)):
-# 					newvar[j][i] = 1
-# 				else:
-# 					newvar[j][i] = 0
-# 		if type=='vn':
-# 			for i in range(len(var)):
-# 				if ((dv[j][i]>=th)&(dn[j][i]>=th)):
-# 					newvar[j][i] = 1
-# 				else:
-# 					newvar[j][i] = 0
-# 		if type=='bn':
-# 			for i in range(len(var)):
-# 				if ((db[j][i]>=th)&(dn[j][i]>=th)):
-# 					newvar[j][i] = 1
-# 				else:
-# 					newvar[j][i] = 0
-# 	return newvar
-
-
-
-
-
-
-
-
-#%%
-
-
-# # Get the Delta arrays with the t_windows vals
+# Get the Delta arrays with the t_windows vals
 dBmag_mean = get_scaldeltas(t_windows_mean,Bmag)
 dni_mean = get_scaldeltas(t_windows_mean, ni)
 dvmag_mean = get_scaldeltas(t_windows_mean , vmag)
@@ -782,7 +480,7 @@ dv_angles_low = get_angles_t(t_windows_low, vivecs)
 
 #%%
 
-
+##### NEW CELL ########
 
 # Function and examples to get count arrays for multiple/correlated conditions
 # As written, it only works with the delta_mean arrays.
@@ -1163,6 +861,7 @@ print(len(r))
 # plt.yscale('log')
 # plt.legend()
 # plt.show()
+
 
 
 

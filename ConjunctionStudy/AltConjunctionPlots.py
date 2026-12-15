@@ -18,7 +18,7 @@ REGION_COLORS = {
 def brazil_regions(region_data, sc_name='',
                    colors_dict=REGION_COLORS,
                    x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\parallel}$',
-                   title=None, nbins=50, mincount=10,
+                   title=None, nbins=50, mincount=2.5,
                    xrange=[-3, 3], yrange=[-1, 1],
                    contour_nlevels=5, norm=False,
                    mean_marker_size=120,
@@ -302,7 +302,7 @@ REGION_COLORS = {
 def brazil_regions(region_data, sc_name='',
                    colors_dict=REGION_COLORS,
                    x_label=r'$\beta_\parallel$', y_label=r'$T_{\perp}/T_{\parallel}$',
-                   title=None, nbins=50, mincount=10,
+                   title=None, nbins=50, mincount=2.5,
                    xrange=[-3, 2], yrange=[-1, 1],
                    contour_nlevels=5, norm=False,
                    mean_marker_size=120,
@@ -315,7 +315,7 @@ def brazil_regions(region_data, sc_name='',
     # From Hellinger (2011)
     mirror_params      = [0.77, 0.76, -0.016]
     firehose_params    = [-1.4, 1.0, -0.11]
-    cyclotron_params   = [0.43, 0.42, -0.0004]
+    cyclotron_params   = [0.45, 0.40, -0.0004]
     parfirehose_params = [-0.47, 0.53, 0.59]
 
     beta_par_range = np.logspace(xrange[0], xrange[1], 100)
@@ -369,7 +369,7 @@ def brazil_regions(region_data, sc_name='',
 
         levels = np.logspace(np.log10(plot_mincount), np.log10(plot_max), contour_nlevels)
         ax.contour(xcenters, ycenters, plot_counts.T, levels=levels,
-                   colors=color, linewidths=0.7, alpha=1)
+                   colors=color, linewidths=1, alpha=0.5)
 
         # counts-weighted centroid of the binned distribution
         total_counts = counts.sum()
@@ -377,16 +377,16 @@ def brazil_regions(region_data, sc_name='',
             x_mean = np.sum(xgrid * counts) / total_counts
             y_mean = np.sum(ygrid * counts) / total_counts
             centroids[region] = (x_mean, y_mean)
-            ax.scatter(x_mean, y_mean, marker='^', color=color, s=2*mean_marker_size,
+            ax.scatter(x_mean, y_mean, marker='D', color=color, s=2*mean_marker_size,
                        edgecolors=color, linewidths=1.5, zorder=10,
                        label=region.capitalize())
 
             if cgl_line:
                 yline_cgl = y_mean * (xline_cgl / x_mean) ** cgl_exponent
                 ax.plot(xline_cgl, yline_cgl, color=color, linestyle='-',
-                        linewidth=1, alpha=0.8, zorder=9)
+                        linewidth=2, alpha=0.8, zorder=9)
 
-    ax.set_facecolor('lightgray')
+    ax.set_facecolor('whitesmoke')
     ax.set_xlabel(x_label, fontdict={'size': 20})
     ax.set_ylabel(y_label, fontdict={'size': 20})
     ax.set_title(sc_name if title is None else title, fontdict={'size': 25})
@@ -436,7 +436,7 @@ def brazil_by_spacecraft(sc_region_data, one_figure=False, **kwargs):
 def brazil_movie_trails(sc_region_data, order=('PSP', 'SOLO', 'WIND'),
                         labels=None, filename='brazil_trails.gif',
                         fps=1, dpi=150, colors_dict=REGION_COLORS,
-                        trail_lw=1.0, trail_alpha=0.9, **kwargs):
+                        trail_lw=1, trail_alpha=1, **kwargs):
     if labels is None:
         labels = {'PSP': 'PSP (~0.05 AU)',
                   'SOLO': 'SOLO (~0.3 AU)',
@@ -469,7 +469,7 @@ def brazil_movie_trails(sc_region_data, order=('PSP', 'SOLO', 'WIND'),
                 ax.plot(xs, ys, '-', color=color, lw=trail_lw,
                         alpha=trail_alpha, zorder=8)
                 # hollow triangles mark earlier positions
-                ax.scatter(xs[:-1], ys[:-1], marker='^', facecolors='none',
+                ax.scatter(xs[:-1], ys[:-1], marker='D', facecolors='none',
                            edgecolors=color, s=70, linewidths=1.5, zorder=9)
 
     anim = FuncAnimation(fig, update, frames=len(order), blit=False)
@@ -505,31 +505,24 @@ sc_region_data = {
     },
 }
 
-# Fast CH wind + the two slow wind bins only
-keep = ['fast']
+
+keep = ['rarefaction']
 sc_region_data_sub = {
     sc: {r: v for r, v in rd.items() if r in keep}
     for sc, rd in sc_region_data.items()
 }
 
-# ---------------------------------------------------------------
-# Make the movie (last frame held an extra beat)
-# ---------------------------------------------------------------
+
 anim = brazil_movie_trails(sc_region_data_sub,
                            order=('PSP', 'SOLO', 'WIND', 'WIND'),
                            filename='brazil_trails.gif',
                            fps=0.6,
                            contour_nlevels=10,
                            mean_marker_size=35,
-                           cgl_line=False,labels = {'PSP': 'Below $CL \ (M_A<1)$','SOLO': 'Above $CL$ (R_A>1)','WIND': 'L1'})
+                        #    cgl_line=False,labels = {'PSP': 'Below $CL \ (M_A<1)$','SOLO': 'Above $CL \ (M_A>1)$','WIND': 'L1'})
+                           cgl_line=True,labels = {'PSP': '$0.05 \ AU \ \ (M_A<1)$','SOLO': '$0.3 \ AU \ \ (M_A>1)$','WIND': '$1 \ AU$'})
 
-# Optional: static panels instead of / in addition to the movie
-# figs = brazil_by_spacecraft(sc_region_data_sub, one_figure=True,
-#                             contour_nlevels=10, mean_marker_size=35, cgl_line=False)
 
-# Optional: view inline in a notebook
-# from IPython.display import Image
-# Image(filename='brazil_fast_slow_trails.gif')
 
 anim.save('brazil_fastonly.gif', writer=PillowWriter(fps=0.6))
 Image(filename='brazil_fastonly.gif')

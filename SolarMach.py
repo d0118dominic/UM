@@ -14,7 +14,7 @@ date_wind = datetime.datetime(2025, 3, 28, 0, 0)
 date_maven = datetime.datetime(2025, 3, 29, 12, 0) #Ballpark estimate of when MAVEN will be in stream conjunction
 
 # List of bodies/spacecraft to plot
-# bodies = ["PSP", "SOLO","WIND", "BepiColombo"]
+bodies = ["PSP", "SOLO","WIND"]
 psp_body = ["PSP"]
 solo_body = ["SOLO"]
 wind_body = ["WIND"]
@@ -27,15 +27,20 @@ sm_psp = SolarMACH(date_psp, body_list=psp_body)
 sm_solo = SolarMACH(date_solo, body_list=solo_body)
 sm_wind = SolarMACH(date_wind, body_list=wind_body)
 sm_maven = SolarMACH(date_maven, body_list=maven_body)
+sm_maven = SolarMACH(date_maven, body_list=maven_body)
+sm = SolarMACH(date_wind, body_list=bodies)
 
 # Plot the configuration
 # sm.plot(plot_sun_body_line=True,markers='numbers',long_offset=0,long_sector=[140,200],long_sector_vsw=[200,600],long_sector_color='grey')
-sm_psp.plot(plot_sun_body_line=False,markers=False,long_offset=0,background_spirals=[6,318])
-sm_solo.plot(plot_sun_body_line=False,markers=False,long_offset=-105,background_spirals=[6,318])
-sm_wind.plot(plot_sun_body_line=False,markers=False,long_offset=-65,background_spirals=[6,318])
-sm_maven.plot(plot_sun_body_line=False,markers=False,long_offset=-85,background_spirals=[6,318])
+# sm_psp.plot(plot_sun_body_line=False,markers=False,long_offset=0,background_spirals=[6,318])
+# sm_solo.plot(plot_sun_body_line=False,markers=False,long_offset=-105,background_spirals=[6,318])
+# sm_wind.plot(plot_sun_body_line=False,markers=False,long_offset=-65,background_spirals=[6,318])
+# sm_wind.plot(plot_sun_body_line=False,markers=False,long_offset=-65,background_spirals=[6,318],long_sector=[-10,90],long_sector_vsw=[500,800])
+# sm_maven.plot(plot_sun_body_line=False,markers=False,long_offset=-85,background_spirals=[6,318])
 
-sm_maven.coord_table
+
+
+# sm_maven.coord_table
 # %%
 
 date_psp1 = datetime.datetime(2025, 3, 22, 20, 10) 

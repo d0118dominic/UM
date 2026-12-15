@@ -1,0 +1,22 @@
+# Data folders
+*_data/
+pydata/
+
+# Data files
+*.cdf
+*.fits
+*.fits.gz
+*.npz
+*_temperatures.txt
+
+# Generated figures and movies
+*.png
+*.gif
+
+# Python and Jupyter clutter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store

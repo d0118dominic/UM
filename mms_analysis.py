@@ -25,6 +25,7 @@ kb = 1.380649e-23
 trange = ['2017-07-11/22:31:00', '2017-07-11/22:36:00'] #Classic Nightside IDR #MMS3
 # trange = ['2017-07-11/22:33:50', '2017-07-11/22:34:15'] #Classic Nightside EDR #MMS3
 # trange = ['2015-10-16/13:07:01', '2015-10-16/13:07:04'] #Classic Dayside EDR #MMS2
+# trange = ['2015-10-16/13:00:01', '2015-10-16/13:10:04'] #Classic Dayside EDR #MMS2
 # trange = ['2017-08-10/12:18:00', '2017-08-10/12:19:00']
 # trange = ['2017-06-17/20:24:05', '2017-06-17/20:24:10'] #Generator Event #MMS3 i think
 # trange = ['2016-12-09/09:03:54', '2016-12-09/09:03:55'] # E-only Event
@@ -94,6 +95,42 @@ def get_JdotE(j,E):
     JdotE = np.dot(j,E)
     return JdotE
 
+
+# Different Velocities #
+def get_va(B,n,m):
+    va = np.linalg.norm(B)/np.sqrt(n*m*mu0)
+    return va
+
+def get_vth(m,T):
+    vth = np.sqrt(2*kb*T/m)
+    return vth
+
+def get_vd(E,B):
+    Emag = np.linalg.norm(E)
+    Bmag = np.linalg.norm(B)
+    vd = np.cross(E,B)/(Bmag**2)
+    return vd
+
+def get_critvelocities(E,B,n,m,T):
+    vd = get_vd(E,B)
+    va = get_va(B,n,m)
+    vth = get_vth(m,T)
+    
+    vks = (2*vd*va**2)**(1/3)
+    vkh = np.sqrt(5/2)*vth
+    vhs = ((4/5)*vd*va**2)/(vth**2)
+    return vd,vkh,vks,vhs
+
+def get_fluxratios():
+    KS = (v/vks)**3
+    KH = (v/vkh)**2
+    HS = v/vhs
+    H_ED = (v/vd)
+    K_ED = H_ED**3
+    return KS,KH,HS,H_ED,K_ED
+
+
+
 # Field names variables
 B_name = 'mms' + str(probe) + '_fgm_b_gse_brst_l2'
 E_name = 'mms' + str(probe) + '_edp_dce_gse_brst_l2'
@@ -110,7 +147,7 @@ Ti_name = 'mms' + str(probe) + '_dis_temptensor_gse_brst'
 Te_name = 'mms' + str(probe) + '_des_temptensor_gse_brst'
  
 ##%%
-var_name = ve_name
+var_name = B_name
 timeax = pytplot.get_data(var_name).times
  
 tinterpol(B_name,var_name, newname='B')
@@ -299,7 +336,7 @@ options('li_simple', 'ylog', True)
 
 options(['li_simple','le_simple'], 'legend_size', 22)
 
-tplot([B_name,'le_simple','li_simple'])
+tplot([B_name,'te_simple','ti_simple'])
 
 # %%
 electron_lengthscales = np.array([l_KS_e, l_HS_e, l_D_e, l_KH_e])
@@ -363,7 +400,7 @@ options(['ti_simple','te_simple','li_simple','le_simple'], 'legend_size', 20)
 
 jde = np.array([JdotE,abs(JdotE)])
 store_data('te_simple', data={'x': timeax, 'y': electron_timescales.T})
-tplot('te_simple')
+tplot('ti_simple')
 
 #%%
 
@@ -381,10 +418,9 @@ options('li_simple', 'ytitle', 'Length Scale (m)')
 options('li_simple', 'thick', [1,1])
 options('li_simple', 'color', ['b','r'])                    
 options('li_simple', 'ylog', True)
+options('|JdotE|','yrange',[0,2])
 
 options(['li_simple','le_simple'], 'legend_size', 22)
 options(B_name, 'thick', 1)
 tplot([B_name,'le_simple','|JdotE|'])#,'ti_simple'])
-
 # %%
-tplot()
